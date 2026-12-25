@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Статистика России</title>
+<style>
+  body { font-family: Segoe UI, Arial, sans-serif; margin: 24px auto; max-width: 860px; }
+  .tab { padding: 8px 16px; border: 1px solid #ccc; background: #f3f4f6; cursor: pointer; }
+  .tab.active { background: #2563eb; color: #fff; }
+  form { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; margin: 16px 0; }
+  form[hidden] { display: none; }
+  label { display: flex; flex-direction: column; font-size: 13px; }
+  input { padding: 4px; width: 90px; }
+  input[type=file] { width: 210px; }
+  table { border-collapse: collapse; width: 100%; }
+  td, th { border: 1px solid #ccc; padding: 3px 8px; text-align: right; }
+  .forecast { background: #fef3c7; }
+  .error { color: #b91c1c; font-weight: bold; }
+  svg { width: 100%; font-size: 12px; }
+  svg .h { font-size: 15px; font-weight: bold; }
+</style>
+</head>
+<body>
+<h2>Статистика России: анализ и прогноз</h2>
+<nav>{{tabs}}</nav>
+{{forms}}
+<div id="result">Выберите вкладку, задайте параметры и нажмите «Рассчитать».
+Без файла используются данные из папки data.</div>
+<script>
+const result = document.getElementById("result");
+function open_tab(key) {
+  document.querySelectorAll("form").forEach(f => f.hidden = f.id !== key);
+  document.querySelectorAll(".tab").forEach(
+    b => b.classList.toggle("active", b.dataset.key === key));
+  result.innerHTML = "";
+}
+document.querySelectorAll(".tab").forEach(b => b.onclick = () => open_tab(b.dataset.key));
+document.querySelectorAll("form").forEach(form => form.onsubmit = async event => {
+  event.preventDefault();
+  const file = form.querySelector("[type=file]").files[0];
+  const body = {module: form.id, csv: file ? await file.text() : "",
+                params: Object.fromEntries([...form.querySelectorAll("input[name]")]
+                                           .map(i => [i.name, i.value]))};
+  const answer = await fetch("/", {method: "POST", body: JSON.stringify(body)});
+  result.innerHTML = await answer.text();
+});
+const first = document.querySelector(".tab");
+if (first) open_tab(first.dataset.key);
+</script>
+</body>
+</html>
